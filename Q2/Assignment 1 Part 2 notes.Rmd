@@ -1,0 +1,66 @@
+---
+title: An R Markdown document converted from "Assignment 1 Part 2 notes.ipynb"
+output: html_document
+---
+
+# Assignment 1, Part 2: Facebook Power Calculations
+
+```{r}
+options(digits = 2)
+```
+
+## I. Power calculations
+Basic power calculations can be done with `power.t.test` in R, or similar calculators online. These tools assume that that either your data are normally distributed or that the relevant sample sizes (Ns) will be large enough that the sample means will be normally distributed.
+
+First, to illustrate this tool, let's apply this to a very basic case where we are just thinking of our effect in terms of a standardized effect size measure -- Cohen's d. d = 0.2 is sometimes called a small effect in the social sciences, but I would suggest this is actually a quite large effect for something like a marketing experiment in the field.
+
+We can call `power.t.test` and provide just the Cohen's d as `delta`, since by default this function assumes the standard deviation is 1.
+
+```{r}
+power.t.test(delta = .2, power = .9)
+```
+
+So we could get 90% power for such an effect by running an experiment with approximately 1,000 units.
+
+Let's now consider an example from the advertising experiments we discussed in class. In these experiments, the distribution of sales often has standard deviation that is 10 times the mean. So let's consider the example where mean sales are \$7 and the sd is \$75 (as we did in class).
+
+Say our advertising has an average treatment effect (ATE) of \$0.35.
+This is 5% relative increase in sales, what sample size would we need to detect that?
+
+```{r}
+power.t.test(delta = .35, sd = 75, sig.level = .05, power = .9)
+```
+
+So we would need approximately 2 million observations.
+
+## II. Power analysis with Facebook data
+Let's try this same thing with the Facebook data considering what if we were running an experiment that affects the interface for liking posts on mobile phones.
+
+This uses a slightly differen version of the pseudo-Facebook data set, so you should download this new ("pre-post") file from Stellar. Again, this is synthetic data, but it is very realistic.
+
+```{r}
+pf <- read.table("pseudo_facebook_pre_post.tsv", header = TRUE, sep = "\t")
+```
+
+```{r}
+head(pf)
+```
+
+We can compute the standard deviation of the relevant varibles from the data:
+
+```{r}
+mean(pf$likes)
+sd(pf$likes)
+
+sd(pf$likes) / mean(pf$likes)
+```
+
+```{r}
+mean(pf$mobile_likes)
+sd(pf$mobile_likes)
+
+sd(pf$mobile_likes) / mean(pf$mobile_likes)
+```
+
+So perhaps this doesn't seem as bad as the advertising case, since the standard deviations are only around 4 times the mean.
+

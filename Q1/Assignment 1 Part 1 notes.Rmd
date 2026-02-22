@@ -1,0 +1,145 @@
+---
+title: An R Markdown document converted from "Assignment 1 Part 1 notes.ipynb"
+output: html_document
+---
+
+# Assignment 1, Part 1: Car marketing field experiment
+
+## I. Introduction
+We have data from a randomized experiment on potential customers for an American automobile manufacturer (hereafter, AAM). These people are identified as in the market for a new car. The randomized treatments expose them to different kinds of information about competitors' offerings. One treatment (`compet_drive`) offers them a test drive experience in which they get to both drive cars by AAM and competitors' cars. Another (`compet_advisor`) is an invitation to an online advisor that recommends a car (either AAM brand or a competitor's).
+
+We observe data for potential customers that were part of a "white label" market research panel. We observe them for 5 months (months 2 - 6). The test drive treatment happens in month 4 only. The online advisor treatment is available in all periods. In each period, we observe whether they are considering purchase of an AAM car and whether they purchase an AAM car.
+
+## II. Analysis of Treatment Effect of Competitive Test Drive
+
+Load R libraries that will be used for the analysis
+
+```{r}
+library(haven)
+library(Hmisc)
+library(dplyr)
+library(digest)
+library(ri2)
+library(ggplot2)
+theme_set(theme_bw())
+options(jupyter.plot_mimetypes = "image/png")
+options(digits = 3)
+```
+
+We load the simplified data set:
+
+```{r}
+auts <- read.table("auto_field_experiment_drive.tsv", header = TRUE)
+```
+
+```{r}
+head(auts)
+```
+
+Looking at the table output above, we can observe whether they prior to this experiment own an AAM car ('own_brand_pre'), another American car ('own_other_US_pre'), or a Japanese car ('own_JP_pre'); each of these variables will be = 1 if the potential customer owns that type of car. Of course, they may own multiple makes of cars. We observe their randomized assignment to the test drive (compet_drive = 1) or not (compet_drive = 0).
+
+We observe whether they purchase an AAM car before and after the test drive treatment period (`purchase_pre` / `purchase`), and their self-reported trust of the AAM brand before and after the treatment period (`trust_pre`/`trust`). Note that trust is measured on a scale of 1-7.
+
+<br>
+We can also do a quick summary of the data to see what the purchase percentage was for the treatment and control groups (see below)
+
+```{r}
+auts.counts <- auts %>%
+    group_by(compet_drive) %>%
+    summarise(
+        p = mean(purchase),
+        purchases = sum(purchase),
+        n = n()
+    )
+auts.counts
+```
+
+### Statistical Analysis of Average Treatment Effect (ATE)
+
+There are many ways to assess whether the average treatment effect in an experiment is statistically significant or not. 
+<br>
+<br>
+One way is to conduct a 2-sample statistical test which tests the null hypothesis that the probability of purchase in the two groups (control and treatment) are the same. This uses the prop.test() function in R (see below).
+
+```{r}
+with(auts.counts, prop.test(purchases, n))
+```
+
+Another test we can do is to compare the actual average treatment effect (ATE) in our experiment to the distribution of ATE resulting from of all possible (and equally probable) randomizations of treatment assignments.
+
+Recall that the idea is to generate many other possible randomizations of the treatment, `compet_drive`, and see what the difference in means would have been for each of those — if the treatment had no effect. We do this using the `ri2` package by first specifying the design of the original experiment (how treatment was randomized).
+
+```{r}
+design_drive <- declare_ra(N = nrow(auts), m = sum(auts$compet_drive))
+```
+
+Then we use `ri2`'s `conduct_ri` function to actually generate all of these and compute a p-value:
+
+```{r}
+ri_results <- conduct_ri(
+    purchase ~ compet_drive,
+    data = auts,
+    assignment = "compet_drive",
+    declaration = design_drive
+)
+ri_results
+```
+
+We can display these results as a plot of thousands of differences in means (estimates of the ATE) we would observe if rerunning the experiment in the absence of treatment effects. We highlight our observed estimated ATE.
+
+```{r}
+plot(ri_results)
+```
+
+## III. Analysis of Treatment Effect of Competitive Advisor
+
+Now, we can do a similar analysis on the treatment effect of 'compet_advisor', which is an invitation to use an online virtual advisor that recommends a car (either AAM brand or a competitor's) to a potential customer based on their personal preferences that they enter into the website. This analysis more or less mirrors the analysis done above on compet_drive, except it uses a slightly different input dataset that includes the "compet_advisor" variable.
+
+First, read in simplified experimental data with the 'compet_advisor' variable.
+
+```{r}
+auts_adv <- read.table("auto_field_experiment_adv.tsv", header = TRUE)
+```
+
+```{r}
+head(auts_adv)
+```
+
+Summarize data comparing purchase percentage between treatment and control groups.
+
+```{r}
+auts.counts <- auts_adv %>%
+    group_by(compet_advisor) %>%
+    summarise(
+        p = mean(purchase),
+        purchases = sum(purchase),
+        n = n()
+    )
+auts.counts
+```
+
+<br>
+Conduct a 2-sample statistical test which tests the null hypothesis that the probability of purchase in the two groups (control and treatment) are the same.
+
+```{r}
+with(auts.counts, prop.test(purchases, n))
+```
+
+<br>
+Compare actual average treatment effect (ATE) in our experiment to the distribution of ATE resulting from of all possible (and equally probable) randomizations of treatment assignments.
+
+```{r}
+design_advisor <- declare_ra(N = nrow(auts_adv), m = sum(auts_adv$compet_advisor))
+ri_results_advisor <- conduct_ri(
+    purchase ~ compet_advisor,
+    data = auts_adv,
+    assignment = "compet_advisor",
+    declaration = design_advisor
+)
+ri_results_advisor
+```
+
+```{r}
+plot(ri_results_advisor)
+```
+

@@ -1,0 +1,39 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+*.egg-info/
+dist/
+build/
+
+# R
+.Rhistory
+.Rapp.history
+.RData
+.Ruserdata
+
+# Jupyter Notebook
+.ipynb_checkpoints/
+
+# Data files (uncomment if you don't want to track data)
+# *.csv
+# *.tsv
+# *.xlsx
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Environment
+.env
+venv/
+env/
+ENV/
